@@ -1,0 +1,5 @@
+aws_region = "use-east-1"
+state_bucket_name = "Infra-provision-by-terraform"
+github_repo = "value"
+github_branch_ref = "main"
+cicd_role_name = "terraform-managed-cicd-role"
