@@ -14,3 +14,6 @@ public_subnet_cidrs = [
   "10.0.102.0/24",
   "10.0.103.0/24"
 ]
+eks_admin_principal_arns = [
+  "arn:aws:iam::001961766012:role/github-actions-terraform-eks",
+]
