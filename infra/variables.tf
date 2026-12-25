@@ -23,3 +23,8 @@ variable "public_subnet_cidrs" {
   type        = list(string)
   description = "CIDR blocks for public subnets (one per AZ)"
 }
+variable "eks_admin_principal_arns" {
+  type        = list(string)
+  description = "IAM role or user ARNs granted EKS ClusterAdmin access"
+  default     = []
+}
