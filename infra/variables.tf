@@ -1,17 +1,30 @@
 variable "aws_region" {
-  type    = string
+  type        = string
+  description = "AWS region for the S3 backend, VPC, and EKS cluster"
 }
 
 variable "cluster_name" {
-  type    = string
+  type        = string
+  description = "Name of the EKS cluster"
 }
 
-variable "kubernetes_version" {
-  type    = string
-  default = "1.32"
+variable "vpc_cidr" {
+  type        = string
+  description = "CIDR block for the VPC"
+  default     = "10.0.0.0/16"
 }
 
-variable "allowed_api_cidrs" {
-  type    = list(string)
-  default = ["0.0.0.0/0"] # Restrict to VPN/office CIDRs for production
+variable "private_subnet_cidrs" {
+  type        = list(string)
+  description = "CIDR blocks for private subnets (one per AZ)"
+}
+
+variable "public_subnet_cidrs" {
+  type        = list(string)
+  description = "CIDR blocks for public subnets (one per AZ)"
+}
+variable "eks_admin_principal_arns" {
+  type        = list(string)
+  description = "IAM role or user ARNs granted EKS ClusterAdmin access"
+  default     = []
 }
