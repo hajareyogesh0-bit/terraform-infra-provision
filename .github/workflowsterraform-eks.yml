@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  TF_WORKING_DIR: infra-eks
+  TF_WORKING_DIR: infra
   AWS_REGION: us-east-1
   TF_BUCKET: aapla-bazar-tfstate-bucket
 
