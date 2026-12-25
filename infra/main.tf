@@ -30,19 +30,19 @@ module "eks" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
 
-  access_entries = {
-    for idx, arn in var.eks_admin_principal_arns : "admin-${idx}" => {
-      principal_arn = arn
-      policy_associations = {
-        cluster_admin = {
-          policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
-          access_scope = {
-            type = "cluster"
-          }
+ access_entries = {
+  github_cicd = {
+    principal_arn = "arn:aws:iam::001961766012:role/github-actions-terraform-eks"
+    policy_associations = {
+      admin = {
+        policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+        access_scope = {
+          type = "cluster"
         }
       }
     }
   }
+}
 
   eks_managed_node_groups = {
     default = {
