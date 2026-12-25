@@ -1,1 +1,91 @@
 
+name: Terraform EKS Lifecycle
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch_env:
+        description: "Target branch/environment"
+        required: true
+        type: choice
+        default: dev
+        options:
+          - dev
+          - main
+      action:
+        description: "Terraform action to run"
+        required: true
+        type: choice
+        default: plan
+        options:
+          - fmt-validate
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  TF_WORKING_DIR: infra-eks
+  AWS_REGION: us-east-1
+  TF_BUCKET: aapla-bazar-tfstate-bucket
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.branch_env == 'main' && 'production' || 'development' }}
+    concurrency:
+      group: terraform-eks-${{ inputs.branch_env }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout selected ref
+        uses: actions/checkout@v4
+
+      - name: Guard main branch actions
+        if: inputs.branch_env == 'main' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Error: branch_env 'main' must be triggered from the 'main' branch ref (current: ${{ github.ref }})."
+          exit 1
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Format Check
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform Init (per-env S3 key)
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init -input=false -reconfigure \
+            -backend-config="bucket=${{ env.TF_BUCKET }}" \
+            -backend-config="key=eks/${{ inputs.branch_env }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}"
+
+      - name: Terraform Validate
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform validate
+
+      - name: Terraform Plan
+        if: inputs.action == 'plan'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform plan -input=false -var-file=terraform.tfvars -out=tfplan
+
+      - name: Terraform Apply
+        if: inputs.action == 'apply'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform apply -input=false -var-file=terraform.tfvars -auto-approve
+
+      - name: Terraform Destroy
+        if: inputs.action == 'destroy'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform destroy -input=false -var-file=terraform.tfvars -auto-approve
